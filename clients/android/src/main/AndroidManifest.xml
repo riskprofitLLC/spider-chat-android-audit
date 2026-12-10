@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Манифест клиента A4: сеть, foreground-service выживания swarm и уведомления.
+     Share-интенты и камера/QR для blind-pairing добавляются следующими чанками Фазы 3. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Откат FGS на dataSync, когда connectedDevice запрещён (API 36). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Запись голосовых сообщений через MediaRecorder. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Камера для сканера QR blind-pairing; не обязательна для работы приложения. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Исключение из батарейной оптимизации для выживания swarm (модель virtual-phone). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Подъём swarm после перезагрузки устройства (F-17). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+
+    <!-- Бэкап выключен (F-z63 аудита): приложение хранит материал личности
+         (SeedVault — ciphertext seed-фразы в преференсах), а на разблокированном
+         или отладочном устройстве данные приложения извлекаются через adb.
+         Ключ keystore устройственно-связан, поэтому перенос бесполезен — но и
+         локальная копия секрета лишняя. -->
+    <application
+        android:name=".SpiderChatApplication"
+        android:label="@string/app_name"
+        android:allowBackup="false"
+        android:theme="@style/Theme.SpiderChat">
+        <activity
+            android:name="spider.chat.android.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Приём share-интентов: текст из других приложений как подготовка к отправке в комнату. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Фоновое выживание swarm под uid приложения (модель virtual-phone). -->
+        <service
+            android:name="spider.chat.android.service.SwarmKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|dataSync" />
+
+        <!-- Остановка сервиса кнопкой из уведомления. -->
+        <receiver
+            android:name="spider.chat.android.service.SwarmStopReceiver"
+            android:exported="false" />
+
+        <!-- Watchdog выживания: перезапуск сервиса, если ОС его убила. -->
+        <receiver
+            android:name="spider.chat.android.service.SwarmWatchdogReceiver"
+            android:exported="false" />
+
+        <!-- Условия режима ожидания swarm (Ф6, экономия батареи): экран и зарядка
+             переключают StandbyPolicy между ACTIVE / REDUCED_POLL / IDLE. -->
+        <receiver
+            android:name="spider.chat.android.service.StandbyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.SCREEN_ON" />
+                <action android:name="android.intent.action.SCREEN_OFF" />
+                <action android:name="android.intent.action.POWER_CONNECTED" />
+                <action android:name="android.intent.action.POWER_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Подъём swarm после перезагрузки: FGS стартует и поднимает ядро (F-17). -->
+        <receiver
+            android:name="spider.chat.android.service.SwarmBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

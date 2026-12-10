@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">spider-chat</string>
+
+    <!-- Каналы уведомлений -->
+    <string name="channel_messages_name">Входящие сообщения</string>
+    <string name="channel_messages_desc">Уведомления о новых сообщениях в чатах</string>
+    <string name="channel_service_name">Фоновый режим swarm</string>
+    <string name="channel_service_desc">Постоянное уведомление работающего узла</string>
+
+    <!-- Сервис выживания -->
+    <string name="service_title">spider-chat работает</string>
+    <string name="service_text">Узел держит связь в фоне</string>
+    <string name="service_text_call">Идёт звонок — узел на связи</string>
+    <string name="action_stop">Стоп</string>
+
+    <!-- События выживания swarm (F-17/F6) -->
+    <string name="survival_title">Связь узла восстановлена</string>
+</resources>
